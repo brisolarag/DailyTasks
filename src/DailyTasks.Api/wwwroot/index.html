@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>DailyTasks</title>
+    <link rel="stylesheet" href="css/app.css" />
+</head>
+<body>
+    <div id="app">
+        <header class="topbar">
+            <div class="brand">✓ DailyTasks</div>
+            <nav class="tabs">
+                <button data-bind="css: { active: currentTab() === 'home' }, click: function () { go('home'); }">Home</button>
+                <button data-bind="css: { active: currentTab() === 'history' }, click: function () { go('history'); }">History</button>
+                <button data-bind="css: { active: currentTab() === 'calendar' }, click: function () { go('calendar'); }">Calendar</button>
+            </nav>
+        </header>
+
+        <main class="content">
+
+            <!-- ============ HOME ============ -->
+            <section class="tab" data-bind="visible: currentTab() === 'home'">
+                <header class="day-header">
+                    <div class="day-date" data-bind="text: home.dateLabel"></div>
+                    <div class="day-weekday" data-bind="text: home.weekdayLabel"></div>
+                </header>
+
+                <div class="toolbar">
+                    <button class="btn primary" data-bind="click: home.openForm">+ New task</button>
+                </div>
+
+                <div class="section-title">Pending</div>
+                <ul class="task-list" data-bind="foreach: home.pending">
+                    <li class="task">
+                        <span class="check" data-bind="css: { checked: isCompleted }, click: toggle"></span>
+                        <div class="task-body">
+                            <div class="task-title" data-bind="text: title"></div>
+                            <div class="task-meta">
+                                <span class="time" data-bind="text: fmt.time(startAt)"></span>
+                                <!-- ko if: recurrence === 'OneOff' -->
+                                <span class="badge day" data-bind="text: 'Day ' + dayCount, css: { hot: dayCount > 1 }"></span>
+                                <!-- /ko -->
+                                <!-- ko if: recurrence === 'Daily' -->
+                                <span class="badge daily">Daily</span>
+                                <!-- ko if: streak > 0 --><span class="badge streak" data-bind="text: '🔥 ' + streak"></span><!-- /ko -->
+                                <!-- /ko -->
+                                <!-- ko foreach: tags --><span class="tag" data-bind="text: name"></span><!-- /ko -->
+                            </div>
+                        </div>
+                        <button class="icon-btn" title="Delete" data-bind="click: $root.home.remove">✕</button>
+                    </li>
+                </ul>
+                <div class="empty" data-bind="visible: home.pending().length === 0">All caught up. 🎉</div>
+
+                <!-- ko if: home.done().length -->
+                <div class="section-title muted">Completed today</div>
+                <ul class="task-list" data-bind="foreach: home.done">
+                    <li class="task done">
+                        <span class="check checked" data-bind="click: toggle"></span>
+                        <div class="task-body">
+                            <div class="task-title" data-bind="text: title"></div>
+                            <div class="task-meta">
+                                <span class="time" data-bind="text: '✓ ' + fmt.time(completedAt)"></span>
+                                <!-- ko foreach: tags --><span class="tag" data-bind="text: name"></span><!-- /ko -->
+                            </div>
+                        </div>
+                        <button class="icon-btn" title="Delete" data-bind="click: $root.home.remove">✕</button>
+                    </li>
+                </ul>
+                <!-- /ko -->
+            </section>
+
+            <!-- ============ HISTORY ============ -->
+            <section class="tab" data-bind="visible: currentTab() === 'history'">
+                <div class="filters">
+                    <label>From <input type="date" data-bind="value: history.from" /></label>
+                    <label>To <input type="date" data-bind="value: history.to" /></label>
+                    <label>Status
+                        <select data-bind="options: history.statuses, optionsText: 't', optionsValue: 'v', value: history.status"></select>
+                    </label>
+                    <label>Tag
+                        <select data-bind="value: history.tag">
+                            <option value="">All tags</option>
+                            <!-- ko foreach: tags --><option data-bind="value: name, text: name"></option><!-- /ko -->
+                        </select>
+                    </label>
+                    <button class="btn primary" data-bind="click: history.load">Apply</button>
+                </div>
+
+                <div class="empty" data-bind="visible: history.loaded() && history.days().length === 0">Nothing matches these filters.</div>
+
+                <div data-bind="foreach: history.days">
+                    <div class="hist-day">
+                        <div class="hist-date" data-bind="text: fmt.dayHeader(date)"></div>
+                        <ul class="task-list" data-bind="foreach: items">
+                            <li class="task" data-bind="css: { done: status === 'Completed' }">
+                                <span class="status-dot" data-bind="css: status === 'Completed' ? 'completed' : 'pending'"></span>
+                                <div class="task-body">
+                                    <div class="task-title" data-bind="text: title"></div>
+                                    <div class="task-meta">
+                                        <span class="badge" data-bind="text: recurrence"></span>
+                                        <!-- ko if: completedAt --><span class="time" data-bind="text: '✓ ' + fmt.time(completedAt)"></span><!-- /ko -->
+                                        <!-- ko ifnot: completedAt --><span class="time muted">pending</span><!-- /ko -->
+                                        <!-- ko foreach: tags --><span class="tag" data-bind="text: name"></span><!-- /ko -->
+                                    </div>
+                                </div>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ============ CALENDAR ============ -->
+            <section class="tab" data-bind="visible: currentTab() === 'calendar'">
+                <div class="cal-header">
+                    <button class="icon-btn" data-bind="click: calendar.prev">‹</button>
+                    <h2 data-bind="text: calendar.monthLabel"></h2>
+                    <button class="icon-btn" data-bind="click: calendar.next">›</button>
+                </div>
+
+                <div class="cal-grid cal-weekdays" data-bind="foreach: calendar.weekdays">
+                    <div class="cal-weekday" data-bind="text: $data"></div>
+                </div>
+
+                <div data-bind="foreach: calendar.weeks">
+                    <div class="cal-grid cal-week" data-bind="foreach: $data">
+                        <div class="cal-cell" data-bind="css: { blank: blank, today: isToday, hasdone: !blank && count > 0 }">
+                            <!-- ko ifnot: blank -->
+                            <span class="cal-day" data-bind="text: day"></span>
+                            <!-- ko if: count > 0 --><span class="cal-count" data-bind="text: count"></span><!-- /ko -->
+                            <!-- /ko -->
+                        </div>
+                    </div>
+                </div>
+
+                <div class="cal-legend">Number in each day = tasks completed that day.</div>
+            </section>
+
+        </main>
+
+        <!-- ============ NEW TASK MODAL ============ -->
+        <div class="modal-overlay" data-bind="visible: home.showForm" style="display:none">
+            <div class="modal">
+                <h3>New task</h3>
+                <label>Title
+                    <input type="text" data-bind="value: home.nt.title, valueUpdate: 'input'" placeholder="What needs doing?" />
+                </label>
+                <label>Description
+                    <textarea rows="2" data-bind="value: home.nt.description" placeholder="Optional"></textarea>
+                </label>
+                <label>Start (date &amp; time)
+                    <input type="datetime-local" data-bind="value: home.nt.startAt" />
+                </label>
+                <label>Type
+                    <select data-bind="value: home.nt.recurrence">
+                        <option value="OneOff">One-off — rolls over until done</option>
+                        <option value="Daily">Daily — recurring habit</option>
+                    </select>
+                </label>
+                <label>Tags
+                    <input type="text" data-bind="value: home.nt.tagsText" list="tagOptions" placeholder="work, study (comma separated)" />
+                    <datalist id="tagOptions" data-bind="foreach: tags">
+                        <option data-bind="value: name"></option>
+                    </datalist>
+                </label>
+                <div class="modal-actions">
+                    <button class="btn" data-bind="click: home.closeForm">Cancel</button>
+                    <button class="btn primary" data-bind="click: home.save">Save</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="lib/knockout-3.5.1.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>

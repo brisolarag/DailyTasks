@@ -1,0 +1,6 @@
+@DailyTasks.Api_HostAddress = http://localhost:5185
+
+GET {{DailyTasks.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
